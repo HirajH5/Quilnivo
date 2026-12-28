@@ -48,7 +48,8 @@ def generate(prompt):
     messages = [{"role": "user" if msg.type == "human" else "system", "content": msg.content}
                 for msg in prompt.to_messages()]
     result = _run("google/gemma-4-26b-a4b-it",
-                  {"messages": messages, "temperature": 0, "max_tokens": 2400})
+                  {"messages": messages, "temperature": 0, "max_completion_tokens": 2400,
+                   "chat_template_kwargs": {"enable_thinking": False}})
     try:
         answer = result.get("response") or result["choices"][0]["message"]["content"]
         answer = re.sub(r"<think>.*?</think>", "", answer, flags=re.S).strip()

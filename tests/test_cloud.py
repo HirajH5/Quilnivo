@@ -46,6 +46,8 @@ def test_gemma_request(configured, monkeypatch):
         else:
             assert url.endswith("/@cf/google/gemma-4-26b-a4b-it")
             assert "71425" in json["messages"][-1]["content"]
+            assert json["max_completion_tokens"] == 2400
+            assert json["chat_template_kwargs"] == {"enable_thinking": False}
             result = {"choices": [{"message": {"content": "71425 [1]"}}]}
         return httpx.Response(200, request=httpx.Request("POST", url),
                               json={"success": True, "result": result})
