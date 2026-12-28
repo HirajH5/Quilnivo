@@ -1,0 +1,8 @@
+*
+!backend/
+!backend/*.py
+!backend/schema.sql
+!requirements.txt
+!Dockerfile
+**/__pycache__
+backend/test_*.py

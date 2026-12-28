@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: quilnivo-api
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    autoDeployTrigger: off
+    envVars:
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: ENABLE_WORKERS_AI
+        value: "true"
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: PGSSLROOTCERT
+        value: /etc/secrets/prod-ca-2021.crt

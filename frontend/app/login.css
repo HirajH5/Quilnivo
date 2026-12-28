@@ -1,0 +1,434 @@
+.shell[inert] {
+  visibility: hidden;
+}
+.signInButton {
+  min-height: 44px;
+  padding: 0 17px;
+  background: #231d3e;
+  border: 1px solid #524181;
+  color: #e3d9ff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.accessPage {
+  display: block;
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  z-index: 5;
+  background: var(--bg);
+  overscroll-behavior: contain;
+}
+.accessTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: absolute;
+  width: 100%;
+  top: 0;
+  left: 0;
+  padding: 24px clamp(28px, 4vw, 80px);
+  z-index: 1;
+}
+.accessTop button {
+  min-height: 44px;
+  font-size: 14px;
+  color: #bdc0d8;
+  font-weight: 500;
+}
+.accessLayout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100dvh;
+}
+.libraryIntro,
+.accessPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 98px 32px 66px;
+}
+.libraryIntro {
+  isolation: isolate;
+  position: relative;
+  text-align: center;
+  overflow: hidden;
+  border-right: 1px solid #272441;
+  background:
+    radial-gradient(ellipse 65% 56% at 68% 37%, #661ad52d, transparent),
+    radial-gradient(ellipse 80% 60% at 26% 48%, #293fcc30, transparent),
+    linear-gradient(155deg, #0d0e1c, #13102b 62%, #0d0d1c);
+}
+.libraryIntro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle, #8787fa70 1px, transparent 1.5px) 7px 5px/78px 84px,
+    radial-gradient(circle, #e2b7ff91 1px, transparent 1.5px) 0 6px/139px 113px,
+    linear-gradient(#a7acff0d 1px, transparent 1px) center/52px 52px,
+    linear-gradient(90deg, #a7acff0d 1px, transparent 1px) center/52px 52px;
+  mask-image: radial-gradient(
+    ellipse 67% 48% at 50% 41%,
+    #000 22%,
+    transparent 100%
+  );
+}
+.libraryArt {
+  width: min(100%, 580px, 65vh);
+  aspect-ratio: 560/365;
+  background: url(./library-art.svg) center / contain no-repeat;
+  animation: floatFolder 4.5s var(--ease) both;
+}
+@keyframes floatFolder {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  18%,
+  65% {
+    opacity: 1;
+    transform: translateY(-6px);
+  }
+  42%,
+  100% {
+    transform: translateY(0);
+  }
+}
+.libraryIntro h2,
+.accessContent h1 {
+  font: 650 clamp(42px, 4.2vw, 70px)/1.04 var(--title);
+  letter-spacing: -0.065em;
+  margin: 14px 0 0;
+  color: #f9f8ff;
+}
+.libraryIntro h2 span {
+  background: linear-gradient(100deg, #6cd8ff, #ac97ff 42%, #ec96ff 88%);
+  background-clip: text;
+  color: transparent;
+}
+.libraryIntro p,
+.accessContent p {
+  color: #b1b3c9;
+  font-size: 16px;
+  line-height: 1.56;
+  text-wrap: pretty;
+  margin: 18px 0 0;
+  overflow-wrap: anywhere;
+}
+.libraryIntro p {
+  max-width: 390px;
+  text-wrap: balance;
+}
+.accessContent {
+  width: min(100%, 408px);
+  animation: rise 0.32s var(--ease);
+}
+.accessContent h1 {
+  margin: 0;
+  font-size: clamp(34px, 3.2vw, 46px);
+  line-height: 1.12;
+  outline: none;
+}
+.accessContent p {
+  margin: 12px 0 30px;
+  font-size: 15px;
+}
+.accessContent label {
+  display: block;
+  font-size: 14px;
+  font-weight: 550;
+  margin: 20px 0 8px;
+}
+.accessField {
+  display: flex;
+  align-items: center;
+  color: #999db8;
+  border: 1px solid #34364b;
+  border-radius: 13px;
+  background: #131420;
+  min-height: 52px;
+  padding-left: 16px;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.accessField:focus-within {
+  border-color: #ad8dff;
+  box-shadow: 0 0 0 4px #8969fd20;
+  color: #c1a6ff;
+}
+.accessField input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  background: transparent;
+  font-size: 16px;
+  color: var(--text);
+}
+.accessField input:focus-visible {
+  outline: none;
+}
+.accessField input::placeholder {
+  color: #9396b0;
+  font-size: 15px;
+}
+.accessField button {
+  min-height: 44px;
+  width: 48px;
+  flex: none;
+}
+.accessPrimary,
+.guestAction {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  border-radius: 13px;
+  letter-spacing: -0.1px;
+  font-weight: 600;
+  gap: 10px;
+}
+.accessPrimary {
+  background: linear-gradient(110deg, #6748e5, #823af0 75%, #8b42dd);
+  color: white;
+  margin-top: 26px;
+  box-shadow:
+    inset 0 1px 1px #ffffff54,
+    0 8px 30px #7441f329;
+}
+.accessPrimary svg,
+.accessTop svg {
+  transition: transform 0.24s var(--spring);
+}
+.accessSwitch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 6px;
+  font-size: 14px;
+  margin-top: 12px;
+  color: #b1b3c9;
+}
+.accessSwitch button {
+  font-weight: 650;
+  color: #bc9eff;
+  min-height: 44px;
+}
+.accessDivider {
+  margin: 14px 0 22px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.accessDivider::before,
+.accessDivider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--edge);
+}
+.guestAction {
+  border: 1px solid #37394e;
+  background: #141520;
+  color: #e4e3f4;
+}
+.accessContent small {
+  display: block;
+  text-align: center;
+  color: var(--muted);
+  margin-top: 12px;
+  font-size: 13px;
+}
+.accessError {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  color: #ffacc4;
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+.accessError svg {
+  margin-top: 2px;
+}
+.mailCheck {
+  margin-bottom: 20px;
+  color: var(--cyan);
+}
+@media (hover: hover) {
+  .accessSwitch button:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .accessTop button:hover,
+  .accessField button:hover {
+    color: white;
+  }
+  .accessTop button:hover svg {
+    transform: translateX(-3px);
+  }
+  .accessPrimary:hover:not(:disabled) {
+    box-shadow:
+      inset 0 1px 1px #ffffff54,
+      0 8px 36px #7441f353;
+    transform: translateY(-2px);
+  }
+  .accessPrimary:hover:not(:disabled) svg {
+    transform: translateX(4px);
+  }
+  .guestAction:hover,
+  .signInButton:hover {
+    border-color: #6c56a8;
+    background: #211d35;
+  }
+}
+@media (max-width: 940px) {
+  .accessLayout {
+    grid-template-columns: 45fr 55fr;
+  }
+  .libraryIntro {
+    padding-inline: 18px;
+  }
+  .libraryIntro p {
+    max-width: 305px;
+  }
+  .libraryIntro h2 {
+    font-size: 39px;
+  }
+}
+@media (max-width: 760px) {
+  .accessPage {
+    background:
+      radial-gradient(ellipse 90% 44% at 50% 0, #211942, transparent), var(--bg);
+  }
+  .accessTop {
+    position: static;
+    padding: 14px 22px;
+  }
+  .accessTop button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .accessLayout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100dvh - 72px);
+    padding-bottom: 32px;
+  }
+  .libraryIntro {
+    padding: 0;
+    width: 100%;
+    border: 0;
+    background: none;
+  }
+  .libraryIntro h2,
+  .libraryIntro p {
+    display: none;
+  }
+  .libraryArt {
+    width: clamp(110px, 22dvh, 210px);
+  }
+  .accessPanel {
+    padding: 12px 24px 0;
+    width: 100%;
+  }
+  .accessContent h1,
+  .accessContent p {
+    text-align: center;
+    text-wrap: balance;
+  }
+  .accessContent p {
+    margin: 9px 0 21px;
+    font-size: 14px;
+  }
+  .accessContent label {
+    margin-top: 15px;
+  }
+  .accessPrimary {
+    margin-top: 20px;
+  }
+  .accessDivider {
+    margin: 5px 0 15px;
+  }
+  .accessSwitch {
+    margin-top: 6px;
+  }
+  .mailCheck {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .signInButton {
+    background: transparent;
+    color: #c6afff;
+    font-size: 13px;
+    padding: 0 6px;
+    border: 0;
+  }
+  .signInButton svg {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .accessTop {
+    padding-inline: 14px;
+  }
+  .accessTop button {
+    font-size: 12px;
+  }
+  .accessPanel {
+    padding-inline: 16px;
+  }
+  .accessContent h1 {
+    font-size: 30px;
+  }
+}
+@media (max-width: 760px) and (max-height: 740px) {
+  .libraryIntro {
+    display: none;
+  }
+  .accessLayout {
+    padding-bottom: 16px;
+  }
+}
+@media (max-width: 760px) and (max-height: 640px) {
+  .accessTop {
+    padding-block: 6px;
+  }
+  .accessLayout {
+    min-height: calc(100dvh - 56px);
+    padding-bottom: 10px;
+  }
+  .accessPanel {
+    padding-top: 4px;
+  }
+  .accessContent p {
+    margin-block: 6px 12px;
+  }
+  .accessContent label {
+    margin: 10px 0 5px;
+  }
+  .accessField,
+  .guestAction,
+  .accessPrimary {
+    min-height: 46px;
+  }
+  .accessField input {
+    padding-block: 10px;
+  }
+  .accessDivider {
+    margin: 2px 0 10px;
+  }
+  .accessContent small {
+    margin-top: 8px;
+  }
+}
