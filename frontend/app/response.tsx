@@ -5,7 +5,13 @@ import { Check, ChevronDown, Copy, FileText, Sparkles } from "lucide-react";
 
 export type Section = { location: string; content: string };
 type Source = Section & { name: string; number: number };
-export type Result = { question: string; answer: string; sources: Source[] };
+export type Reasoning = "factual" | "analytical" | "advisory";
+export type Result = {
+  question: string;
+  answer: string;
+  sources: Source[];
+  reasoning?: Reasoning | "excerpts";
+};
 
 export function motion(): ScrollBehavior {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -58,7 +64,11 @@ function AnswerText({
         return (
           <span key={i}>
             {part.split(/(\n+)/).map((line, index) =>
-              names.has(line) ? (
+              item.reasoning === "advisory" && line === "Suggestions" ? (
+                <strong className="adviceTitle" key={index}>
+                  Suggestions
+                </strong>
+              ) : names.has(line) ? (
                 <strong className="documentName" key={index}>
                   {line}
                 </strong>
@@ -106,6 +116,11 @@ export const Response = memo(function Response({
       <div className="byline">
         <span className="mark" />
         Quillnivo
+        {item.reasoning && (
+          <span className="answerMode">
+            {item.reasoning === "excerpts" ? "Local excerpts" : item.reasoning}
+          </span>
+        )}
         <button
           className="icon copy"
           title="Copy answer"

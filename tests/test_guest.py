@@ -1,5 +1,6 @@
 """Database and external network use are prohibited throughout these tests."""
 import io
+import json
 import secrets
 from copy import deepcopy
 from unittest.mock import patch
@@ -18,6 +19,8 @@ from backend.test_rag import pdf_fixture
 
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch):
+    monkeypatch.setattr("backend.main._requests", {})
+    monkeypatch.setattr(sessions, "_active", {})
     monkeypatch.setenv("ENABLE_WORKERS_AI", "false")
     monkeypatch.setenv("DATABASE_URL", "postgresql://unreachable.invalid/db")
     monkeypatch.delenv("SUPABASE_URL", raising=False)
@@ -135,3 +138,116 @@ def test_cloud_path_uses_only_session_memory(monkeypatch):
             assert result["sources"][0]["location"].startswith("Lines")
         assert embed.call_count==3
         assert "Which team won?" in generate.call_args.args[0].to_messages()[-1].content
+
+
+@pytest.fixture
+def resumes(monkeypatch):
+    monkeypatch.setattr("backend.rag_engine.ai_enabled", lambda: True)
+    c = client()
+    ids = [upload(c, "A.txt", b"Built a Python pipeline for daily forecasts."),
+           upload(c, "B.txt", b"Completed a Python tutorial. Built a React shop.")]
+    return c, {"ids": ids, "mode": "compare", "question": "Which shows stronger Python skills?"}
+
+
+def test_compare_uses_both_files_and_recovers_from_literal_fallback(resumes):
+    c, data = resumes
+    with patch.object(workers, "generate", side_effect=[FALLBACK, "Stronger project evidence in A [1] than B [2]."]) as generate:
+        response = c.post("/analyze", json=data)
+    assert response.status_code == 200
+    result = response.json()
+    assert result["reasoning"] == "analytical"
+    assert [s["name"] for s in result["sources"]] == ["A.txt", "B.txt"]
+    system, human = generate.call_args.args[0].to_messages()
+    assert "Draw reasoned conclusions" in system.content
+    assert "Python pipeline" in human.content and "React shop" in human.content
+    assert "permits inference" in human.content
+    assert c.post("/history", json={"ids": data["ids"]}).json()[0]["reasoning"] == "analytical"
+
+
+def test_factual_override_and_invalid_reasoning(resumes):
+    c, data = resumes
+    with patch.object(workers, "generate", return_value=FALLBACK) as generate:
+        answer = c.post("/analyze", json=dict(data, reasoning="factual")).json()
+        assert answer == {"answer": FALLBACK, "sources": [], "reasoning": "factual"}
+        assert "Report documented facts only" in generate.call_args.args[0].to_messages()[0].content
+        assert c.post("/analyze", json=dict(data, reasoning="unknown")).status_code == 422
+        assert generate.call_count == 1
+
+
+def test_advisory_requires_cited_assessment_before_suggestions(resumes):
+    c, data = resumes
+    with patch.object(workers, "generate", side_effect=[
+        "A project and tutorial.\nSuggestions\nAdd details [1] [2].",
+        "A project [1] and tutorial [2].\n\n**Suggestions:**\nAdd measurable outcomes."
+    ]) as generate:
+        result = c.post("/analyze", json=dict(data, reasoning="advisory")).json()
+    assert generate.call_count == 2
+    assert result["reasoning"] == "advisory"
+    assert "\nSuggestions\nAdd measurable outcomes." in result["answer"]
+
+
+@pytest.mark.parametrize("bad", ["A alone [1].", "Unknown source [1] [2] [999].", "Uncited."])
+def test_comparison_rejects_incomplete_citations(resumes, bad):
+    c, data = resumes
+    with patch.object(workers, "generate", return_value=bad) as generate:
+        assert c.post("/analyze", json=data).status_code == 503
+    assert generate.call_count == 2
+    assert not c.post("/history", json={"ids": data["ids"]}).json()
+
+
+def test_offline_has_no_invented_advice():
+    c = client()
+    key = upload(c)
+    answer = c.post("/analyze", json={"ids": [key], "reasoning": "advisory", "question": "River"}).json()
+    assert answer["reasoning"] == "excerpts"
+    assert "River" in answer["answer"] and "Suggestions" not in answer["answer"]
+
+
+def test_default_multi_file_ask_and_summary(resumes):
+    c, data = resumes
+    with patch.object(workers, "embed", side_effect=lambda batch: [[1.0]] * len(batch)), \
+         patch.object(workers, "generate", return_value="Project [1], tutorial [2]."):
+        assert c.post("/analyze", json=dict(data, mode="ask")).json()["reasoning"] == "analytical"
+        assert c.post("/analyze", json=dict(data, mode="summary")).json()["reasoning"] == "factual"
+
+
+def test_focused_comparison_keeps_relevant_late_passages(monkeypatch):
+    monkeypatch.setattr("backend.rag_engine.ai_enabled", lambda: True)
+    c = client()
+    a = upload(c, "A.txt", (("Other details " * 3000) + "\n\nBuilt a forecasting pipeline").encode())
+    b = upload(c, "B.txt", b"Forecasting tutorial")
+
+    def embed(strings):
+        return [[1., 0.] if "forecasting" in s else [0., 1.] for s in strings]
+
+    def generate(prompt):
+        evidence = json.loads(prompt.to_messages()[-1].content.split("Evidence (JSON):\n")[1])
+        assert len(json.dumps(evidence)) < 24_000
+        assert evidence[-1]["content"] == "Forecasting tutorial"
+        hit = next(e for e in evidence if "pipeline" in e["content"])
+        return f"Applied [{hit['sources'][0]}] versus coursework [{evidence[-1]['sources'][0]}]."
+
+    with patch.object(workers, "embed", side_effect=embed), patch.object(workers, "generate", side_effect=generate):
+        res = c.post("/analyze", json={"ids": [a, b], "mode": "compare", "question": "forecasting"})
+        assert res.status_code == 200
+        assert len(res.json()["sources"]) == 2
+
+
+def test_full_compare_keeps_files_separate_during_reduction(monkeypatch):
+    monkeypatch.setattr("backend.rag_engine.ai_enabled", lambda: True)
+    c = client()
+    first = upload(c, "long.txt", b"Applied Python project. " * 1400)
+    second = upload(c, "short.txt", b"SQL course.")
+
+    def generate(prompt):
+        task, payload = prompt.to_messages()[-1].content.split("Evidence (JSON):\n")
+        records = json.loads(payload)
+        if "Condense" in task:
+            assert len({r["file"] for r in records}) == 1
+            return f"{records[0]['name']} [{records[0]['sources'][0]}]"
+        assert {r["name"] for r in records} == {"long.txt", "short.txt"}
+        return f"Project [1] and course [{records[-1]['sources'][0]}]."
+
+    with patch.object(workers, "generate", side_effect=generate):
+        response = c.post("/analyze", json={"ids": [first, second], "mode": "compare"})
+        assert [s["name"] for s in response.json()["sources"]] == ["long.txt", "short.txt"]

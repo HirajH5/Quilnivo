@@ -260,6 +260,16 @@ with st.sidebar:
     ids = st.multiselect("Documents", list(docs), default=list(docs)[:5],
                          max_selections=5, format_func=docs.get)
     mode = st.radio("Action", ["ask", "summary", "compare"])
+    cloud = request("GET", "/health")["ai"]
+    reasoning = None
+    if cloud:
+        default = "analytical" if len(ids) > 1 and mode != "summary" else "factual"
+        reasoning = st.radio(
+            "Reasoning", ["factual", "analytical", "advisory"],
+            index=int(default == "analytical"), format_func=str.title,
+            help="Factual reports facts. Analytical draws supported conclusions. "
+                 "Advisory adds suggestions using general knowledge.",
+        )
 
 if not ids:
     st.info("Upload and select documents in the sidebar.")
@@ -278,12 +288,14 @@ with st.expander("Text and tables"):
 for item in request("POST", "/history", json={"ids": ids}):
     st.chat_message("user").text(item["question"])
     with st.chat_message("assistant"):
+        if item.get("reasoning"):
+            st.caption(item["reasoning"].title())
         st.text(item["answer"])
         for source in item["sources"]:
             with st.expander(f"[{source['number']}] {source['name']} · {source['location']}"):
                 st.text(source["content"])
 
-if not request("GET", "/health")["ai"]:
+if not cloud:
     st.info("Local mode returns excerpts from your files. Use specific keywords for best results.")
 if st.sidebar.button("Clear session"):
     request("DELETE", "/session")
@@ -291,5 +303,6 @@ if st.sidebar.button("Clear session"):
     st.rerun()
 prompt = st.chat_input("Ask a question or specify a focus")
 if prompt or (mode != "ask" and st.button("Run " + mode)):
-    request("POST", "/analyze", json={"ids": ids, "mode": mode, "question": prompt or ""})
+    request("POST", "/analyze", json={"ids": ids, "mode": mode, "reasoning": reasoning,
+                                      "question": prompt or ""})
     st.rerun()

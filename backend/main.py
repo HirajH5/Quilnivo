@@ -136,6 +136,7 @@ class Selection(BaseModel, extra="forbid"):
 
 class Query(Selection):
     mode: Literal["ask", "compare", "summary"] = "ask"
+    reasoning: rag_engine.Reasoning | None = None
     question: str = Field(default="", max_length=2000)
 
 
@@ -207,7 +208,7 @@ def history(owner: Owner, request: Selection):
 def analyze(owner: Owner, request: Query):
     require_selection(owner, request)
     question = request.question.strip()
-    result = rag_engine.analyze(owner, request.ids, request.mode, question)
+    result = rag_engine.analyze(owner, request.ids, request.mode, question, request.reasoning)
     label = {"compare": "Compare documents", "summary": "Summarize documents", "ask": ""}[request.mode]
     turn = sessions.Exchange(tuple(sorted(request.ids)), " · ".join(filter(None, (label, question))), result)
     sessions.current(owner).remember(turn)

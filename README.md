@@ -26,6 +26,16 @@ For English OCR, install Tesseract language data and set `TESSDATA_PREFIX` to it
 
 ## Working with documents
 
+With Workers AI enabled, select files and choose a reasoning mode above the message box.
+
+- **Factual** reports what the files explicitly state. This is the default for a single file and summaries.
+- **Analytical** compares evidence and explains conclusions, ties and gaps. This is the default for multi-file questions and comparisons.
+- **Advisory** adds a separate Suggestions section that may draw on general knowledge. Verify the cited assessment before acting on recommendations.
+
+For example, select two résumés, choose Compare and ask “Which résumé shows stronger evidence of Python and SQL skills? Compare projects and explain any gaps.” A short focused comparison uses the complete files when they fit the context budget. Larger files share the available space and contribute ranked passages. A blank comparison processes all sections. Check the cited passages for each file.
+
+The optional JSON field `reasoning` on POST /analyze accepts factual, analytical or advisory. Omit it for the defaults above. Each new answer and its saved history carry the effective mode. Without cloud AI, the API reports excerpts and the reasoning controls stay hidden.
+
 - The local mode finds keyword matches, selects representative passages for summaries and shows shared terms and excerpts for comparisons. Use specific words from the document. This mode does not generate new prose or understand arbitrary follow-up questions.
 - Uploads are processed in memory. Temporary DOC conversion files are deleted after conversion. The server discards the original file and password. It holds text, tables, passages, optional embeddings and up to 100 conversation turns per workspace.
 - Each tab uses a random access key in session storage. Refreshing the tab retains access. Closing the tab normally loses the key. Use **Clear session** to erase temporary data immediately. The server removes idle workspaces after an hour, with a one-minute cleanup interval. Restarting the API clears temporary data. Use one API worker and one instance.

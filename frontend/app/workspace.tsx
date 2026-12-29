@@ -39,6 +39,7 @@ import {
   motion,
   type Section,
   type Result,
+  type Reasoning,
 } from "./response";
 import { api, connectLibrary, forgetSession } from "./api";
 
@@ -63,6 +64,14 @@ const actions = [
   ["compare", Columns2, "Compare", "Find key differences"],
 ] as const;
 type Mode = (typeof actions)[number][0];
+const reasoningOptions = [
+  ["factual", "Factual", "Only facts stated in the files"],
+  ["analytical", "Analytical", "Draw conclusions from cited evidence"],
+  ["advisory", "Advisory", "Add suggestions using general knowledge"],
+] as const;
+function defaultReasoning(mode: Mode, count: number): Reasoning {
+  return count > 1 && mode !== "summary" ? "analytical" : "factual";
+}
 const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Unable to complete request.";
 
@@ -107,6 +116,7 @@ export default function Workspace() {
   const [ids, setIds] = useState<string[]>([]);
   const [tab, setTab] = useState("Chat");
   const [mode, setMode] = useState<Mode>("ask");
+  const [reasoning, setReasoning] = useState<Reasoning | null>(null);
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<Result[]>([]);
   const [grids, setGrids] = useState<Grid[]>([]);
@@ -139,6 +149,8 @@ export default function Workspace() {
   const selected = docs.filter((d) => ids.includes(d.id));
   const active = selected.length > 0;
   const local = status && !status.ai;
+  const answerMode = reasoning ?? defaultReasoning(mode, ids.length);
+  const modeHint = reasoningOptions.find(([id]) => id === answerMode)?.[2];
 
   useEffect(() => {
     let live = true;
@@ -289,6 +301,7 @@ export default function Workspace() {
         setSaved([]);
         setChosen([]);
         setIds([]);
+        setReasoning(null);
         setDocs([]);
         setMessages([]);
         setSections([]);
@@ -417,6 +430,7 @@ export default function Workspace() {
       forgetSession();
       updateDocs([]);
       setIds([]);
+      setReasoning(null);
       setQuestion("");
       setError("");
       sessionStorage.removeItem("quillnivo-selection");
@@ -531,6 +545,9 @@ export default function Workspace() {
       const reply = await api<Result>("/analyze", {
         ids,
         mode: action,
+        reasoning: status.ai
+          ? (reasoning ?? defaultReasoning(action, ids.length))
+          : undefined,
         question: prompt,
       });
       const item = { ...reply, question: title };
@@ -947,7 +964,9 @@ export default function Workspace() {
                   <p>
                     {local
                       ? "Search for keywords or explore key passages with sources."
-                      : "Ask about your files and check the cited passages."}
+                      : ids.length > 1
+                        ? "Compare the files or ask which one best meets a specific requirement."
+                        : "Ask about your file and check the cited passages."}
                   </p>
                   <div className="starters">
                     <button
@@ -1025,6 +1044,34 @@ export default function Workspace() {
                   void submit();
                 }}
               >
+                {active && status?.ai && (
+                  <div className="reasoningRow">
+                    <div
+                      role="group"
+                      aria-label="Reasoning mode"
+                      className="reasoningOptions"
+                    >
+                      {reasoningOptions.map(([key, label, description]) => (
+                        <button
+                          key={key}
+                          type="button"
+                          disabled={!!busy}
+                          aria-pressed={answerMode === key}
+                          title={description}
+                          onClick={() => {
+                            setReasoning(key);
+                            setError("");
+                          }}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="reasoningHint" aria-live="polite">
+                      {modeHint}
+                    </span>
+                  </div>
+                )}
                 <textarea
                   ref={entry}
                   rows={1}
@@ -1044,11 +1091,19 @@ export default function Workspace() {
                     }
                   }}
                   placeholder={
-                    mode === "ask"
-                      ? "Ask anything about your documents…"
-                      : mode === "summary"
-                        ? "Summarize everything or enter a focus…"
-                        : "Compare everything or enter a focus…"
+                    local
+                      ? "Enter keywords to find matching passages…"
+                      : answerMode === "advisory"
+                        ? "What could be improved? Add a goal or context…"
+                        : answerMode === "analytical" &&
+                            ids.length > 1 &&
+                            mode !== "summary"
+                          ? "Which file shows stronger evidence, and why?"
+                          : mode === "ask"
+                            ? "Ask anything about your documents…"
+                            : mode === "summary"
+                              ? "Summarize everything or enter a focus…"
+                              : "Compare everything or enter a focus…"
                   }
                 />
                 <div className="toolbar">
@@ -1293,6 +1348,15 @@ export default function Workspace() {
             <X size={18} />
           </button>
           <h2>Using Quillnivo</h2>
+          {status?.ai && (
+            <p>
+              Factual sticks to the files. Analytical weighs evidence and
+              explains differences. Advisory adds a separate Suggestions section
+              that can use general knowledge. Multi-file questions and
+              comparisons start in Analytical mode. Choose a mode to override
+              the default until you reload or clear your session.
+            </p>
+          )}
           <p>
             Press Ctrl or ⌘ + O to add files. Use Enter to send and Shift +
             Enter for a new line. Select a citation to read the original
